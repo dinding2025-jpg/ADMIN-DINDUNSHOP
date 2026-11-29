@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>DINDUN • อนุมัติสลิป</title>
+<title>DINDUN • เครื่องมือแอดมิน</title>
 <style>
 :root{--bg:#07101c;--card:#0d1b2e;--g:#2ee68a;--t:#e8f1ff;--m:#8aa0bd;--r:#ff8a8a;--y:#ffd166}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,"Noto Sans Thai",sans-serif;padding:16px;max-width:560px;margin-inline:auto}
@@ -8,25 +8,31 @@ h1{font-size:1.25rem;margin:4px 0 12px}input,button{font:inherit;color:inherit}
 input{width:100%;background:#0a1626;border:1px solid #ffffff30;border-radius:10px;padding:11px 12px;margin:6px 0}
 .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#4dff4d,#2ee68a);color:#04210f}
 .btn.no{background:#3a1a22;color:var(--r);border:1px solid #ff8a8a55}.btn.gh{background:#ffffff12;color:var(--t);border:1px solid #ffffff30}.btn:disabled{opacity:.5}
-.bar{display:flex;gap:6px;margin:8px 0 12px}.bar .btn{flex:1}.bar .on{outline:2px solid var(--g)}
+.bar{display:flex;gap:6px;margin:8px 0 12px}.bar .btn{flex:1;padding:9px 6px;font-size:.9rem}.bar .on{outline:2px solid var(--g)}
 .card{background:var(--card);border:1px solid #ffffff1c;border-radius:14px;padding:12px;margin:10px 0}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center}.m{color:var(--m);font-size:.85rem}
 .card img{width:100%;border-radius:10px;margin:8px 0;background:#000}.acts{display:flex;gap:8px;margin-top:8px}.acts .btn{flex:1}
 #err{color:var(--r);min-height:1.2em}.amt{width:110px;margin:0;text-align:right}.pill{font-size:.8rem;border-radius:99px;padding:2px 10px;border:1px solid}
-.pending{color:var(--y)}.approved{color:var(--g)}.rejected{color:var(--r)}
+.pending{color:var(--y)}.approved{color:var(--g)}.rejected,.hidden{color:var(--r)}.stars{color:#ffc94d;letter-spacing:2px}
+.tmp{background:#000a;border:1px solid var(--g);border-radius:10px;padding:10px;margin-top:8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all;user-select:all}
+.sub{display:flex;gap:6px;margin:6px 0 10px}.sub .btn{flex:1;padding:7px;font-size:.85rem}
 </style></head><body>
-<h1>🧾 อนุมัติสลิปเติมเงิน</h1>
+<h1>🧰 เครื่องมือแอดมิน DINDUN</h1>
 <div id="login"><p class="m">เข้าสู่ระบบด้วยอีเมลและรหัสผ่านแอดมิน (บัญชีเดียวกับหลังบ้าน)</p>
 <input id="em" type="email" placeholder="อีเมลแอดมิน" autocomplete="username"><input id="pw" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
 <button class="btn" id="go" style="width:100%;margin-top:6px">เข้าสู่ระบบ</button><div id="err"></div></div>
 <div id="app" hidden>
 <div class="row"><span class="m" id="who"></span><button class="btn gh" id="out">ออกจากระบบ</button></div>
-<div class="bar"><button class="btn" data-s="pending">รอตรวจสอบ <span id="cn"></span></button><button class="btn gh" data-s="approved">อนุมัติแล้ว</button><button class="btn gh" data-s="rejected">ไม่ผ่าน</button></div>
-<div id="list"></div></div>
+<div class="bar" id="tabs"><button class="btn on" data-t="slips">🧾 สลิป <span id="cn"></span></button><button class="btn gh" data-t="cust">👤 ลูกค้า</button><button class="btn gh" data-t="rev">⭐ รีวิว <span id="cr"></span></button></div>
+<div id="v-slips"><div class="sub" data-sub="slips"><button class="btn" data-s="pending">รอตรวจ</button><button class="btn gh" data-s="approved">อนุมัติแล้ว</button><button class="btn gh" data-s="rejected">ไม่ผ่าน</button></div><div id="list"></div></div>
+<div id="v-cust" hidden><input id="q" placeholder="ค้นหาชื่อผู้ใช้ (เว้นว่าง = ล่าสุด 20 คน)" autocapitalize="none"><button class="btn" id="qgo" style="width:100%">ค้นหา</button><div id="clist"></div></div>
+<div id="v-rev" hidden><div class="sub" data-sub="rev"><button class="btn" data-s="pending">รอตรวจ</button><button class="btn gh" data-s="approved">แสดงอยู่</button><button class="btn gh" data-s="hidden">ซ่อนแล้ว</button></div><div id="rlist"></div></div>
+</div>
 <script>
 var URL_="https://mzbiwuhxrjzkosxasbkq.supabase.co",KEY="sb_publishable_Uw9xxx8F82rKyP_ByaaXYA_CvsAz05X";
-var TOK="",ST="pending",$=function(i){return document.getElementById(i)};
+var TOK="",TAB="slips",ST={slips:"pending",rev:"pending"},$=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function stars(n){return '<span class="stars">'+"★".repeat(n)+"☆".repeat(5-n)+'</span>'}
 function rpc(fn,a){return fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+TOK},body:JSON.stringify(a||{})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&(j.message||j.code)||"error");return j})})}
 function login(){var e=$("err");e.textContent="";$("go").disabled=true;
  fetch(URL_+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({email:$("em").value.trim(),password:$("pw").value})})
@@ -34,26 +40,45 @@ function login(){var e=$("err");e.textContent="";$("go").disabled=true;
  .then(function(j){TOK=j.access_token;return rpc("admin_slip_list",{p_status:"pending"})})
  .then(function(){$("login").hidden=true;$("app").hidden=false;$("who").textContent=$("em").value.trim();$("pw").value="";load()})
  .catch(function(x){TOK="";e.textContent=String(x.message).indexOf("forbidden")>-1?"บัญชีนี้ไม่ใช่แอดมิน":"อีเมลหรือรหัสผ่านไม่ถูกต้อง"}).then(function(){$("go").disabled=false})}
-function load(){if(!TOK)return;rpc("admin_slip_list",{p_status:ST}).then(function(L){
- if(ST==="pending")$("cn").textContent=L.length?"("+L.length+")":"";
+function show(t){TAB=t;["slips","cust","rev"].forEach(function(x){$("v-"+x).hidden=x!==t});document.querySelectorAll("#tabs .btn").forEach(function(b){b.classList.toggle("gh",b.dataset.t!==t);b.classList.toggle("on",b.dataset.t===t)});load()}
+function load(){if(!TOK)return;if(TAB==="slips")loadSlips();else if(TAB==="rev")loadRev();else if(!$("clist").innerHTML)loadCust()}
+function loadSlips(){rpc("admin_slip_list",{p_status:ST.slips}).then(function(L){
+ if(ST.slips==="pending")$("cn").textContent=L.length?"("+L.length+")":"";
  var b=$("list");if(!L.length){b.innerHTML='<p class="m">ไม่มีรายการ</p>';return}
  b.innerHTML=L.map(function(x){return '<div class="card" data-id="'+esc(x.id)+'"><div class="row"><b>'+esc(x.username)+'</b><span class="pill '+esc(x.status)+'">'+esc(x.status==="pending"?"รอตรวจสอบ":x.status==="approved"?"อนุมัติแล้ว":"ไม่ผ่าน")+'</span></div>'+
   '<div class="row"><span class="m">'+new Date(+x.created_at).toLocaleString("th-TH")+'</span>'+(x.status==="pending"?'<span>ยอด <input class="amt" type="number" step="0.01" value="'+esc(x.amount)+'"></span>':'<b>'+esc(x.amount)+' บาท</b>')+'</div>'+
   (x.note?'<div class="m">หมายเหตุ: '+esc(x.note)+'</div>':'')+
   '<button class="btn gh" data-a="view" style="width:100%;margin-top:8px">ดูสลิป</button><div class="img"></div>'+
   (x.status==="pending"?'<div class="acts"><button class="btn" data-a="ok">อนุมัติ</button><button class="btn no" data-a="no">ปฏิเสธ</button></div>':'')+'</div>'}).join("")
- }).catch(function(x){$("list").innerHTML='<p class="m">โหลดไม่สำเร็จ ลองเข้าสู่ระบบใหม่</p>'})}
+ }).catch(function(){$("list").innerHTML='<p class="m">โหลดไม่สำเร็จ ลองเข้าสู่ระบบใหม่</p>'})}
+function loadCust(){var q=$("q").value.trim();rpc("admin_customer_search",{p_q:q}).then(function(L){
+ var b=$("clist");if(!L.length){b.innerHTML='<p class="m">ไม่พบลูกค้า</p>';return}
+ b.innerHTML=L.map(function(x){return '<div class="card" data-u="'+esc(x.username)+'"><div class="row"><b>'+esc(x.username)+'</b><span>'+esc(x.balance)+' บาท</span></div><div class="row"><span class="m">สมัคร '+new Date(+x.created_at).toLocaleDateString("th-TH")+(x.banned?' • ถูกระงับ':'')+'</span><button class="btn gh" data-a="reset">รีเซ็ตรหัสผ่าน</button></div><div class="out"></div></div>'}).join("")
+ }).catch(function(){$("clist").innerHTML='<p class="m">โหลดไม่สำเร็จ</p>'})}
+function loadRev(){rpc("admin_review_list",{p_status:ST.rev}).then(function(L){
+ if(ST.rev==="pending")$("cr").textContent=L.length?"("+L.length+")":"";
+ var b=$("rlist");if(!L.length){b.innerHTML='<p class="m">ไม่มีรายการ</p>';return}
+ b.innerHTML=L.map(function(x){return '<div class="card" data-id="'+esc(x.id)+'"><div class="row"><b>'+esc(x.username)+'</b>'+stars(+x.rating)+'</div><div class="m">'+esc(x.product)+' • '+new Date(+x.created_at).toLocaleString("th-TH")+'</div>'+(x.comment?'<p style="margin:6px 0">'+esc(x.comment)+'</p>':'<p class="m" style="margin:6px 0">(ไม่มีข้อความ)</p>')+
+  '<div class="acts">'+(x.status!=="approved"?'<button class="btn" data-a="rok">แสดงในร้าน</button>':'')+(x.status!=="hidden"?'<button class="btn no" data-a="rhide">ซ่อน</button>':'')+'</div></div>'}).join("")
+ }).catch(function(){$("rlist").innerHTML='<p class="m">โหลดไม่สำเร็จ</p>'})}
+function tmpPw(){var c="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",a=new Uint8Array(12),o="";crypto.getRandomValues(a);for(var i=0;i<12;i++)o+=c[a[i]%c.length];return o}
 document.addEventListener("click",function(e){
- var s=e.target.closest("[data-s]");if(s){ST=s.dataset.s;document.querySelectorAll(".bar .btn").forEach(function(b){b.classList.toggle("gh",b!==s)});load();return}
- var b=e.target.closest("[data-a]");if(!b)return;var c=b.closest(".card"),id=c.dataset.id;
- if(b.dataset.a==="view"){b.disabled=true;rpc("admin_slip_get",{p_id:id}).then(function(u){var d=c.querySelector(".img");if(typeof u==="string"&&u.indexOf("data:image/")===0){d.innerHTML='<img alt="สลิป">';d.firstChild.src=u}else d.textContent="ไม่มีรูป";b.hidden=true}).catch(function(){b.disabled=false;alert("โหลดรูปไม่สำเร็จ")});return}
- if(b.dataset.a==="ok"){var a=parseFloat(c.querySelector(".amt").value);if(!(a>=1)){alert("ใส่ยอดให้ถูกต้อง");return}
-  if(!confirm("อนุมัติและเติมเงิน "+a+" บาท ?"))return;b.disabled=true;
-  rpc("admin_slip_approve",{p_id:id,p_amount:a}).then(function(){load()}).catch(function(x){b.disabled=false;alert(String(x.message).indexOf("not_pending")>-1?"รายการนี้ถูกจัดการไปแล้ว":"ไม่สำเร็จ: "+x.message);load()});return}
- if(b.dataset.a==="no"){var n=prompt("เหตุผลที่ปฏิเสธ (ลูกค้าจะเห็น)","ยอดไม่ตรง / ไม่พบเงินเข้า");if(n===null)return;b.disabled=true;
-  rpc("admin_slip_reject",{p_id:id,p_note:n}).then(function(){load()}).catch(function(x){b.disabled=false;alert("ไม่สำเร็จ: "+x.message);load()})}
+ var t=e.target.closest("[data-t]");if(t){show(t.dataset.t);return}
+ var s=e.target.closest("[data-s]");if(s){var g=s.closest("[data-sub]").dataset.sub;ST[g]=s.dataset.s;s.parentNode.querySelectorAll(".btn").forEach(function(b){b.classList.toggle("gh",b!==s)});load();return}
+ var b=e.target.closest("[data-a]");if(!b)return;var c=b.closest(".card"),a=b.dataset.a;
+ if(a==="view"){var id=c.dataset.id;b.disabled=true;rpc("admin_slip_get",{p_id:id}).then(function(u){var d=c.querySelector(".img");if(typeof u==="string"&&u.indexOf("data:image/")===0){d.innerHTML='<img alt="สลิป">';d.firstChild.src=u}else d.textContent="ไม่มีรูป";b.hidden=true}).catch(function(){b.disabled=false;alert("โหลดรูปไม่สำเร็จ")});return}
+ if(a==="ok"){var n=parseFloat(c.querySelector(".amt").value);if(!(n>=1)){alert("ใส่ยอดให้ถูกต้อง");return}
+  if(!confirm("อนุมัติและเติมเงิน "+n+" บาท ?"))return;b.disabled=true;
+  rpc("admin_slip_approve",{p_id:c.dataset.id,p_amount:n}).then(function(){load()}).catch(function(x){b.disabled=false;alert(String(x.message).indexOf("not_pending")>-1?"รายการนี้ถูกจัดการไปแล้ว":"ไม่สำเร็จ: "+x.message);load()});return}
+ if(a==="no"){var nt=prompt("เหตุผลที่ปฏิเสธ (ลูกค้าจะเห็น)","ยอดไม่ตรง / ไม่พบเงินเข้า");if(nt===null)return;b.disabled=true;
+  rpc("admin_slip_reject",{p_id:c.dataset.id,p_note:nt}).then(function(){load()}).catch(function(x){b.disabled=false;alert("ไม่สำเร็จ: "+x.message);load()});return}
+ if(a==="rok"||a==="rhide"){b.disabled=true;rpc("admin_review_set",{p_id:c.dataset.id,p_status:a==="rok"?"approved":"hidden"}).then(function(){load()}).catch(function(x){b.disabled=false;alert("ไม่สำเร็จ: "+x.message)});return}
+ if(a==="reset"){var u=c.dataset.u;if(!confirm("รีเซ็ตรหัสผ่านของ "+u+" ?\nลูกค้าจะถูกออกจากระบบทุกเครื่อง"))return;var p=tmpPw();b.disabled=true;
+  rpc("admin_reset_customer_password",{p_username:u,p_new:p}).then(function(){var o=c.querySelector(".out");o.innerHTML='<div class="m">รหัสชั่วคราวใหม่ (แสดงครั้งเดียว ส่งให้ลูกค้าเองและบอกให้เปลี่ยนรหัสทันที)</div><div class="tmp"></div><button class="btn gh" data-a="cp" style="margin-top:6px;width:100%">คัดลอก</button>';o.querySelector(".tmp").textContent=p;o.querySelector(".tmp").dataset.v=p;b.hidden=true}).catch(function(x){b.disabled=false;alert("ไม่สำเร็จ: "+x.message)});return}
+ if(a==="cp"){var v=c.querySelector(".tmp").dataset.v;try{navigator.clipboard.writeText(v).then(function(){b.textContent="คัดลอกแล้ว"})}catch(er){alert(v)}}
 });
+$("qgo").onclick=loadCust;$("q").onkeydown=function(e){if(e.key==="Enter")loadCust()};
 $("go").onclick=login;$("pw").onkeydown=function(e){if(e.key==="Enter")login()};
-$("out").onclick=function(){TOK="";$("app").hidden=true;$("login").hidden=false};
-setInterval(function(){if(TOK&&!document.hidden)load()},30000);
+$("out").onclick=function(){TOK="";$("app").hidden=true;$("login").hidden=false;$("clist").innerHTML=""};
+setInterval(function(){if(TOK&&!document.hidden&&TAB!=="cust")load()},30000);
 </script></body></html>
