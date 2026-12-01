@@ -23,9 +23,10 @@ input{width:100%;background:#0a1626;border:1px solid #ffffff30;border-radius:10p
 <button class="btn" id="go" style="width:100%;margin-top:6px">เข้าสู่ระบบ</button><div id="err"></div></div>
 <div id="app" hidden>
 <div class="row"><span class="m" id="who"></span><button class="btn gh" id="out">ออกจากระบบ</button></div>
-<div class="bar" id="tabs"><button class="btn on" data-t="slips">🧾 สลิป <span id="cn"></span></button><button class="btn gh" data-t="cust">👤 ลูกค้า</button><button class="btn gh" data-t="rev">⭐ รีวิว <span id="cr"></span></button></div>
+<div class="bar" id="tabs"><button class="btn on" data-t="slips">🧾 สลิป <span id="cn"></span></button><button class="btn gh" data-t="cust">👤 ลูกค้า</button><button class="btn gh" data-t="rev">⭐ รีวิว <span id="cr"></span></button><button class="btn gh" data-t="pop">🖼️ ป๊อปอัป</button></div>
 <div id="v-slips"><div class="sub" data-sub="slips"><button class="btn" data-s="pending">รอตรวจ</button><button class="btn gh" data-s="approved">อนุมัติแล้ว</button><button class="btn gh" data-s="rejected">ไม่ผ่าน</button></div><div id="list"></div></div>
 <div id="v-cust" hidden><input id="q" placeholder="ค้นหาชื่อผู้ใช้ (เว้นว่าง = ล่าสุด 20 คน)" autocapitalize="none"><button class="btn" id="qgo" style="width:100%">ค้นหา</button><div id="clist"></div></div>
+<div id="v-pop" hidden><div class="card"><b>เพิ่มรูปป๊อปอัป</b><p class="m">ป๊อปอัปจะขึ้นกลางหน้าจอเมื่อลูกค้าเปิดร้าน (แสดงสูงสุด 3 รูปล่าสุดที่เปิดอยู่) รูปจะถูกย่อให้อัตโนมัติ</p><input id="pf" type="file" accept="image/*"><div id="pprev" class="img"></div><input id="plk" placeholder="ลิงก์เมื่อกดที่รูป (ไม่ใส่ก็ได้ ต้องขึ้นต้น https://)"><input id="pcp" placeholder="ข้อความใต้รูป (ไม่ใส่ก็ได้)" maxlength="120"><button class="btn" id="padd" style="width:100%">เพิ่มป๊อปอัป</button><div id="pmsg" class="m"></div></div><div id="plist"></div></div>
 <div id="v-rev" hidden><div class="sub" data-sub="rev"><button class="btn" data-s="pending">รอตรวจ</button><button class="btn gh" data-s="approved">แสดงอยู่</button><button class="btn gh" data-s="hidden">ซ่อนแล้ว</button></div><div id="rlist"></div></div>
 </div>
 <script>
@@ -40,8 +41,8 @@ function login(){var e=$("err");e.textContent="";$("go").disabled=true;
  .then(function(j){TOK=j.access_token;return rpc("admin_slip_list",{p_status:"pending"})})
  .then(function(){$("login").hidden=true;$("app").hidden=false;$("who").textContent=$("em").value.trim();$("pw").value="";load()})
  .catch(function(x){TOK="";e.textContent=String(x.message).indexOf("forbidden")>-1?"บัญชีนี้ไม่ใช่แอดมิน":"อีเมลหรือรหัสผ่านไม่ถูกต้อง"}).then(function(){$("go").disabled=false})}
-function show(t){TAB=t;["slips","cust","rev"].forEach(function(x){$("v-"+x).hidden=x!==t});document.querySelectorAll("#tabs .btn").forEach(function(b){b.classList.toggle("gh",b.dataset.t!==t);b.classList.toggle("on",b.dataset.t===t)});load()}
-function load(){if(!TOK)return;if(TAB==="slips")loadSlips();else if(TAB==="rev")loadRev();else if(!$("clist").innerHTML)loadCust()}
+function show(t){TAB=t;["slips","cust","rev","pop"].forEach(function(x){$("v-"+x).hidden=x!==t});document.querySelectorAll("#tabs .btn").forEach(function(b){b.classList.toggle("gh",b.dataset.t!==t);b.classList.toggle("on",b.dataset.t===t)});load()}
+function load(){if(!TOK)return;if(TAB==="slips")loadSlips();else if(TAB==="rev")loadRev();else if(TAB==="pop")loadPop();else if(!$("clist").innerHTML)loadCust()}
 function loadSlips(){rpc("admin_slip_list",{p_status:ST.slips}).then(function(L){
  if(ST.slips==="pending")$("cn").textContent=L.length?"("+L.length+")":"";
  var b=$("list");if(!L.length){b.innerHTML='<p class="m">ไม่มีรายการ</p>';return}
@@ -81,4 +82,15 @@ $("qgo").onclick=loadCust;$("q").onkeydown=function(e){if(e.key==="Enter")loadCu
 $("go").onclick=login;$("pw").onkeydown=function(e){if(e.key==="Enter")login()};
 $("out").onclick=function(){TOK="";$("app").hidden=true;$("login").hidden=false;$("clist").innerHTML=""};
 setInterval(function(){if(TOK&&!document.hidden&&TAB!=="cust")load()},30000);
+
+var PIMG="";
+function shrink(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=1000,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);var q=.85,d=c.toDataURL("image/jpeg",q);while(d.length>450000&&q>.4){q-=.1;d=c.toDataURL("image/jpeg",q)}cb(d)};im.onerror=function(){cb("")};im.src=r.result};r.readAsDataURL(file)}
+function loadPop(){rpc("admin_popup_list",{}).then(function(L){var b=$("plist");if(!L.length){b.innerHTML='<p class="m">ยังไม่มีป๊อปอัป</p>';return}
+ b.innerHTML=L.map(function(x){return '<div class="card" data-id="'+esc(x.id)+'"><div class="row"><span class="pill '+(x.active?"approved":"rejected")+'">'+(x.active?"เปิดอยู่":"ปิดอยู่")+'</span><span class="m">'+new Date(x.created_at).toLocaleDateString("th-TH")+'</span></div><img src="'+esc(x.image)+'" style="width:100%;border-radius:10px;margin:8px 0;max-height:260px;object-fit:contain;background:#000">'+(x.caption?'<div class="m">'+esc(x.caption)+'</div>':'')+(x.link?'<div class="m">ลิงก์: '+esc(x.link)+'</div>':'')+'<div class="acts"><button class="btn gh" data-a="ptog" data-on="'+(x.active?1:0)+'">'+(x.active?"ปิดป๊อปอัป":"เปิดป๊อปอัป")+'</button><button class="btn no" data-a="pdel">ลบ</button></div></div>'}).join("")}).catch(function(){$("plist").innerHTML='<p class="m">ยังโหลดไม่ได้ ต้องรัน SQL ป๊อปอัปใน Supabase ก่อน หรือเข้าสู่ระบบใหม่</p>'})}
+$("pf").onchange=function(){var f=this.files[0];$("pmsg").textContent="";PIMG="";$("pprev").innerHTML="";if(!f)return;shrink(f,function(d){if(!d){$("pmsg").textContent="อ่านรูปไม่ได้ ลองรูปอื่น";return}PIMG=d;$("pprev").innerHTML='<img src="'+d+'" style="width:100%;border-radius:10px;max-height:260px;object-fit:contain;background:#000">'})};
+$("padd").onclick=function(){var m=$("pmsg");if(!PIMG){m.textContent="เลือกรูปก่อน";return}m.textContent="กำลังบันทึก...";$("padd").disabled=true;
+ rpc("admin_popup_save",{p_id:null,p_image:PIMG,p_link:$("plk").value.trim(),p_caption:$("pcp").value.trim(),p_active:true}).then(function(){m.textContent="เพิ่มแล้ว";PIMG="";$("pf").value="";$("pprev").innerHTML="";$("plk").value="";$("pcp").value="";loadPop()}).catch(function(e){m.textContent=String(e.message).indexOf("popups_link")>-1?"ลิงก์ต้องขึ้นต้นด้วย https://":"บันทึกไม่สำเร็จ ("+e.message+")"}).then(function(){$("padd").disabled=false})};
+$("plist").onclick=function(e){var bt=e.target.closest("button[data-a]");if(!bt)return;var c=bt.closest(".card"),id=c.dataset.id;
+ if(bt.dataset.a==="pdel"){if(!confirm("ลบป๊อปอัปนี้?"))return;rpc("admin_popup_set",{p_id:id,p_active:false,p_delete:true}).then(loadPop)}
+ else if(bt.dataset.a==="ptog"){rpc("admin_popup_set",{p_id:id,p_active:bt.dataset.on!=="1",p_delete:false}).then(loadPop)}};
 </script></body></html>
